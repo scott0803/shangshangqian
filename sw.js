@@ -1,5 +1,5 @@
 // 離線快取：改版時請把版本號加 1，手機才會抓新檔案
-const CACHE = 'shangshangqian-v1';
+const CACHE = 'shangshangqian-v2';
 const FILES = ['./', 'index.html', 'engine.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -76,6 +76,13 @@
            background:rgba(0,0,0,.8); color:#fff; padding:10px 18px; border-radius:20px; font-size:15px; opacity:0; transition:opacity .3s; pointer-events:none; }
   .toast.show { opacity:1; }
   .hidden { display:none !important; }
+  .seg button { padding-left:0; padding-right:0; }
+  .lp-info { font-size:13px; color:var(--red); margin-top:6px; }
+  .lp-pairs { font-size:13px; color:var(--muted); margin-top:4px; }
+  .lp-pairs summary { font-size:13px; font-weight:normal; color:var(--red); padding:2px 0; }
+  .lp-pairs div { line-height:1.8; font-variant-numeric:tabular-nums; display:flex; flex-wrap:wrap; gap:0 10px; }
+  .lp-pairs span { white-space:nowrap; }
+  .game h3 { flex-wrap:wrap; gap:2px 8px; }
   @media (max-width: 400px) {
     main { padding: 10px; }
     .card { padding: 14px 12px; }
@@ -127,6 +134,13 @@
         <button class="chip on" data-v="d539">今彩539</button>
       </div>
     </div>
+    <div class="field" id="d539-field">
+      <span>今彩539 玩法</span>
+      <div class="seg" id="d539-seg">
+        <button data-v="0" class="on">選5</button><button data-v="6">6碰</button><button data-v="7">7碰</button><button data-v="8">8碰</button><button data-v="9">9碰</button><button data-v="10">10碰</button>
+      </div>
+      <div class="note" id="d539-note"></div>
+    </div>
     <div class="field" style="margin-bottom:0">
       <span>每種幾組</span>
       <div class="seg" id="group-seg">
@@ -159,7 +173,7 @@
 <script src="engine.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const state = { calendar: 'solar', groups: 3, reroll: 0, text: '' };
+const state = { calendar: 'solar', groups: 3, reroll: 0, text: '', lianpeng: 0 };
 
 // ---------- 下拉選單 ----------
 function fillSelect(sel, items, value) {
@@ -211,7 +225,15 @@ function segment(id, key, after) {
 }
 segment('cal-seg', 'calendar', refreshMonths);
 segment('group-seg', 'groups');
-$('game-chips').querySelectorAll('.chip').forEach(c => c.onclick = () => c.classList.toggle('on'));
+function refresh539() {
+  const on = !!document.querySelector('#game-chips .chip.on[data-v="d539"]');
+  $('d539-field').classList.toggle('hidden', !on);
+  $('d539-note').textContent = state.lianpeng
+    ? `${state.lianpeng} 個號碼全部互碰：${lianpengSummary(state.lianpeng)}`
+    : '一般玩法：每組 5 個號碼';
+}
+segment('d539-seg', 'lianpeng', refresh539);
+$('game-chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { c.classList.toggle('on'); refresh539(); });
 
 // ---------- 計算 ----------
 function readInput() {
@@ -285,16 +307,22 @@ function run() {
   const lines = [`【上上籤】${P.name ? P.name + ' ' : ''}${today} 幸運號碼`];
 
   $('games').innerHTML = games.map(key => {
-    const g = GAMES[key], sets = suggest(key, P, state.groups, seedBase);
-    lines.push('', `▍${g.name}`);
-    return `<div class="game"><h3>${g.name}<small>1–${g.max} 選 ${g.pick}${g.second ? '＋第二區' : ''}</small></h3>` +
+    const g = GAMES[key];
+    const lp = key === 'd539' ? state.lianpeng : 0;
+    const sets = suggest(key, P, state.groups, seedBase, lp || undefined);
+    const title = lp ? `${g.name}・${lp}連碰` : g.name;
+    const sub = lp ? lianpengSummary(lp) : `1–${g.max} 選 ${g.pick}${g.second ? '＋第二區' : ''}`;
+    lines.push('', `▍${title}${lp ? '（每組' + lianpengSummary(lp) + '）' : ''}`);
+    return `<div class="game"><h3>${title}<small>${lp ? '每組' : ''}${sub}</small></h3>` +
       sets.map((set, i) => {
         lines.push(`${i + 1}. ${set.picks.map(p => pad(p.n)).join(' ')}${set.second ? ' ＋ ' + pad(set.second.n) : ''}`);
+        const pairs = lp ? `<details class="lp-pairs"><summary>展開二星 ${nCr(lp, 2)} 組</summary><div>${
+          pairsOf(set.picks.map(p => p.n)).map(([a, b]) => `<span>${pad(a)}-${pad(b)}</span>`).join('')}</div></details>` : '';
         const balls = set.picks.map(p => `<span class="ball">${pad(p.n)}</span>`).join('') +
           (set.second ? `<span class="plus">第二區</span><span class="ball second">${pad(set.second.n)}</span>` : '');
         const why = set.picks.map(p => `<b>${pad(p.n)}</b> ${p.why.slice(0, 2).join('、') || '綜合運勢'}`).join('；') +
           (set.second ? `；<b>第二區 ${pad(set.second.n)}</b> ${set.second.why.slice(0, 2).join('、') || '綜合運勢'}` : '');
-        return `<div class="group"><div class="balls">${balls}</div><div class="why">${why}</div></div>`;
+        return `<div class="group"><div class="balls">${balls}</div>${pairs}<div class="why">${why}</div></div>`;
       }).join('') + '</div>';
   }).join('');
   lines.push('', '※ 依命理推算，僅供娛樂參考');
@@ -337,6 +365,7 @@ $('why-toggle').onclick = () => {
 };
 
 refreshMonths();
+refresh539();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>

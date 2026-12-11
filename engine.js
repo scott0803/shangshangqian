@@ -285,16 +285,17 @@ function pickWeighted(items, k, rand) {
   return out;
 }
 
-function suggest(gameKey, P, groups, seedBase) {
+// pickOverride：自訂每組號碼數（例如今彩539 的 6～10 連碰）
+function suggest(gameKey, P, groups, seedBase, pickOverride) {
   const g = GAMES[gameKey];
   const scored = scoreNumbers(g.max, P).map(x => ({ ...x, w: 1 + Math.pow(x.score, 1.4) }));
   const res = [];
   const used = new Set();
   for (let i = 0; i < groups; i++) {
-    const rand = rng(hashStr(seedBase + '|' + gameKey + '|' + i));
+    const rand = rng(hashStr(seedBase + '|' + gameKey + (pickOverride ? '|碰' + pickOverride : '') + '|' + i));
     let picks;
     for (let tries = 0; tries < 20; tries++) {               // 避免同一批出現完全相同的組合
-      picks = pickWeighted(scored, g.pick, rand).sort((a, b) => a.n - b.n);
+      picks = pickWeighted(scored, pickOverride || g.pick, rand).sort((a, b) => a.n - b.n);
       if (!used.has(picks.map(p => p.n).join(','))) break;
     }
     used.add(picks.map(p => p.n).join(','));
@@ -313,4 +314,22 @@ function suggest(gameKey, P, groups, seedBase) {
     res.push({ picks, second });
   }
   return res;
+}
+
+// ---------- 連碰 ----------
+const LIANPENG_OPTIONS = [6, 7, 8, 9, 10];
+function nCr(n, k) {
+  if (k < 0 || k > n) return 0;
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = r * (n - k + i) / i;
+  return Math.round(r);
+}
+function pairsOf(nums) {                     // 二星全部組合
+  const out = [];
+  for (let i = 0; i < nums.length; i++) for (let j = i + 1; j < nums.length; j++) out.push([nums[i], nums[j]]);
+  return out;
+}
+// 回傳「二星 15 組・三星 20 組・四星 15 組」這類說明
+function lianpengSummary(n) {
+  return [2, 3, 4].map(k => `${['', '', '二', '三', '四'][k]}星 ${nCr(n, k)} 組`).join('・');
 }
