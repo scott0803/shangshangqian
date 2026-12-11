@@ -319,7 +319,7 @@ function suggest(gameKey, P, groups, seedBase, pickOverride) {
 // ---------- 連碰 ----------
 // 各彩券可選的連碰數；full = 該彩券一注要幾個號碼（用來算全包注數）
 const LIANPENG = {
-  d539:  { options: [6, 7, 8, 9, 10] },
+  d539:  { options: [6, 7, 8, 9, 10], full: 5 },
   lotto: { options: [7, 8, 9, 10, 11], full: 6 },
 };
 function nCr(n, k) {
@@ -328,32 +328,17 @@ function nCr(n, k) {
   for (let i = 1; i <= k; i++) r = r * (n - k + i) / i;
   return Math.round(r);
 }
-function pairsOf(nums) {                     // 二星全部組合
-  const out = [];
-  for (let i = 0; i < nums.length; i++) for (let j = i + 1; j < nums.length; j++) out.push([nums[i], nums[j]]);
-  return out;
-}
-// 回傳「二星 15 組・三星 20 組・四星 15 組」這類說明；大樂透另加全包注數
-function lianpengSummary(n, gameKey) {
-  const parts = [2, 3, 4].map(k => `${["", "", "二", "三", "四"][k]}星 ${nCr(n, k)} 組`);
-  const full = (LIANPENG[gameKey] || {}).full;
-  if (full) parts.push(`全包 ${nCr(n, full)} 注`);
-  return parts.join("・");
-}
+// 連碰 = 全包：N 個號碼的所有組合，例如 539 的 8 碰 = C(8,5) = 56 注
+const lianpengBets = (n, gameKey) => nCr(n, LIANPENG[gameKey].full);
+function lianpengSummary(n, gameKey) { return `全包 ${lianpengBets(n, gameKey)} 注`; }
 
 // ---------- 金額 ----------
 const DEFAULT_UNIT_PRICE = { power: 100, lotto: 50, d539: 50 };   // 官方每注售價
-const STAR_NAME = { 2: '二星', 3: '三星', 4: '四星', full: '全包' };
-function starOptions(key) { return [2, 3, 4].concat((LIANPENG[key] || {}).full ? ['full'] : []); }
-// lp：連碰數（0 = 一般玩法）；star：2/3/4/'full'
-function costLine(key, groups, lp, star, unit) {
+// lp：連碰數（0 = 一般玩法）
+function costLine(key, groups, lp, unit) {
   const name = GAMES[key].name;
   if (!lp) return { label: name, detail: `${groups} 組 × ${unit} 元`, total: groups * unit };
-  const per = star === 'full' ? nCr(lp, LIANPENG[key].full) : nCr(lp, star);
-  return {
-    label: `${name} ${lp}連碰（${STAR_NAME[star]}）`,
-    detail: `${groups} 組 × ${per} ${star === 'full' ? '注' : '組'} × ${unit} 元`,
-    total: groups * per * unit,
-  };
+  const per = lianpengBets(lp, key);
+  return { label: `${name} ${lp}連碰`, detail: `${groups} 組 × ${per} 注 × ${unit} 元`, total: groups * per * unit };
 }
 const money = n => n.toLocaleString('zh-TW') + ' 元';
