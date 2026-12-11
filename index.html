@@ -77,7 +77,20 @@
   .toast.show { opacity:1; }
   .hidden { display:none !important; }
   .seg button { padding-left:0; padding-right:0; }
-  .lp-info { font-size:13px; color:var(--red); margin-top:6px; }
+  .star-row { display:flex; align-items:center; gap:8px; margin-top:8px; }
+  .star-row > span { font-size:14px; color:var(--muted); white-space:nowrap; }
+  .star-row .seg { flex:1; }
+  .star-row .seg button { padding:7px 0; font-size:15px; }
+  .cost-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px dashed var(--line); font-size:16px; }
+  .cost-row b { font-weight:600; }
+  .cost-row small { display:block; font-size:12px; color:var(--muted); margin-top:2px; }
+  .cost-row > div:last-child { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .cost-total { border-bottom:none; font-size:19px; font-weight:bold; color:var(--red); }
+  .price-box { margin-top:6px; padding-top:6px; }
+  .price-box summary { font-size:14px; font-weight:normal; color:var(--red); }
+  .price-row { display:flex; justify-content:space-between; align-items:center; font-size:15px; padding:5px 0; }
+  .price-row input { width:80px; font-size:16px; padding:6px; border:1px solid #d8ccb8; border-radius:8px; text-align:right; }
+  .game-cost { font-size:13px; color:var(--red); margin:-4px 0 6px; }
   .lp-pairs { font-size:13px; color:var(--muted); margin-top:4px; }
   .lp-pairs summary { font-size:13px; font-weight:normal; color:var(--red); padding:2px 0; }
   .lp-pairs div { line-height:1.8; font-variant-numeric:tabular-nums; display:flex; flex-wrap:wrap; gap:0 10px; }
@@ -142,6 +155,13 @@
       </div>
     </div>
     <div class="error" id="err"></div>
+  </div>
+
+  <!-- 金額試算（產生號碼前顯示） -->
+  <div class="card" id="cost-card">
+    <h2>金額試算</h2>
+    <div id="cost-lines"></div>
+    <details class="price-box"><summary>修改單價</summary><div id="price-inputs"></div></details>
   </div>
 
   <!-- 結果 -->
@@ -218,22 +238,56 @@ function segment(id, key, after) {
   });
 }
 segment('cal-seg', 'calendar', refreshMonths);
-segment('group-seg', 'groups');
-// 每種有連碰的彩券各一列「玩法」選擇（今彩539：6～10 碰；大樂透：7～11 碰）
+segment('group-seg', 'groups', updateCost);
+
+// ---------- 單價（存在這支手機） ----------
+const PRICE_KEY = 'shangshangqian.unitPrice.v1';
+state.unit = (() => {
+  try { return { ...DEFAULT_UNIT_PRICE, ...JSON.parse(localStorage.getItem(PRICE_KEY) || '{}') }; }
+  catch { return { ...DEFAULT_UNIT_PRICE }; }
+})();
+function buildPriceInputs() {
+  $('price-inputs').innerHTML = Object.keys(GAMES).map(key =>
+    `<label class="price-row">${GAMES[key].name}<span><input type="number" inputmode="numeric" min="0" data-k="${key}" value="${state.unit[key]}"> 元／${LIANPENG[key] ? '注（組）' : '注'}</span></label>`).join('')
+    + '<button class="toggle" id="price-reset">恢復官方售價</button>';
+  $('price-inputs').querySelectorAll('input').forEach(inp => inp.oninput = () => {
+    state.unit[inp.dataset.k] = Math.max(0, +inp.value || 0);
+    localStorage.setItem(PRICE_KEY, JSON.stringify(state.unit));
+    updateCost();
+  });
+  $('price-reset').onclick = () => {
+    state.unit = { ...DEFAULT_UNIT_PRICE };
+    localStorage.removeItem(PRICE_KEY);
+    buildPriceInputs(); updateCost();
+  };
+}
+
+// ---------- 連碰玩法與計價 ----------
+// 每種有連碰的彩券各一列「玩法」選擇（今彩539：6～10 碰；大樂透：7～11 碰），選連碰後再選計價方式
+state.star = {};
 function buildLianpengFields() {
   $('lp-fields').innerHTML = Object.keys(LIANPENG).map(key => {
     const g = GAMES[key];
     const btns = [`<button data-v="0" class="on">選${g.pick}</button>`]
       .concat(LIANPENG[key].options.map(n => `<button data-v="${n}">${n}碰</button>`)).join('');
-    return `<div class="field" id="lp-${key}"><span>${g.name} 玩法</span><div class="seg">${btns}</div><div class="note"></div></div>`;
+    const stars = starOptions(key).map((s, i) => `<button data-s="${s}"${i ? '' : ' class="on"'}>${STAR_NAME[s]}</button>`).join('');
+    return `<div class="field" id="lp-${key}"><span>${g.name} 玩法</span><div class="seg mode-seg">${btns}</div>
+      <div class="note"></div>
+      <div class="star-row hidden"><span>計價</span><div class="seg star-seg">${stars}</div></div></div>`;
   }).join('');
   Object.keys(LIANPENG).forEach(key => {
     state.lianpeng[key] = 0;
+    state.star[key] = 2;
     const box = $('lp-' + key);
-    box.querySelectorAll('button').forEach(b => b.onclick = () => {
-      box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    box.querySelectorAll('.mode-seg button').forEach(b => b.onclick = () => {
+      box.querySelectorAll('.mode-seg button').forEach(x => x.classList.toggle('on', x === b));
       state.lianpeng[key] = +b.dataset.v;
       refreshLianpeng();
+    });
+    box.querySelectorAll('.star-seg button').forEach(b => b.onclick = () => {
+      box.querySelectorAll('.star-seg button').forEach(x => x.classList.toggle('on', x === b));
+      state.star[key] = b.dataset.s === 'full' ? 'full' : +b.dataset.s;
+      updateCost();
     });
   });
 }
@@ -241,11 +295,32 @@ function refreshLianpeng() {
   Object.keys(LIANPENG).forEach(key => {
     const box = $('lp-' + key), n = state.lianpeng[key];
     box.classList.toggle('hidden', !document.querySelector(`#game-chips .chip.on[data-v="${key}"]`));
+    box.querySelector('.star-row').classList.toggle('hidden', !n);
     box.querySelector('.note').textContent = n
       ? `${n} 個號碼全部互碰：${lianpengSummary(n, key)}`
       : `一般玩法：每組 ${GAMES[key].pick} 個號碼`;
   });
+  updateCost();
 }
+
+// ---------- 金額試算 ----------
+function selectedGames() { return [...document.querySelectorAll('#game-chips .chip.on')].map(c => c.dataset.v); }
+function costLines() {
+  return selectedGames().map(key =>
+    costLine(key, state.groups, state.lianpeng[key] || 0, state.star[key] || 2, state.unit[key]));
+}
+function costHTML(lines) {
+  const total = lines.reduce((s, l) => s + l.total, 0);
+  return lines.map(l => `<div class="cost-row"><div><b>${l.label}</b><small>${l.detail}</small></div><div>${money(l.total)}</div></div>`).join('')
+    + `<div class="cost-row cost-total"><div>合計</div><div>${money(total)}</div></div>`;
+}
+function updateCost() {
+  const lines = costLines();
+  $('cost-lines').innerHTML = lines.length ? costHTML(lines) : '<div class="note">請選擇彩券種類</div>';
+  $('go').textContent = lines.length ? `產生號碼（${money(lines.reduce((s, l) => s + l.total, 0))}）` : '產生號碼';
+}
+
+buildPriceInputs();
 buildLianpengFields();
 $('game-chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { c.classList.toggle('on'); refreshLianpeng(); });
 
@@ -326,8 +401,11 @@ function run() {
     const sets = suggest(key, P, state.groups, seedBase, lp || undefined);
     const title = lp ? `${g.name}・${lp}連碰` : g.name;
     const sub = lp ? lianpengSummary(lp, key) : `1–${g.max} 選 ${g.pick}${g.second ? '＋第二區' : ''}`;
+    const cost = costLine(key, state.groups, lp, state.star[key] || 2, state.unit[key]);
     lines.push('', `▍${title}${lp ? '（每組' + lianpengSummary(lp, key) + '）' : ''}`);
+    lines.push(`金額：${cost.detail} = ${money(cost.total)}`);
     return `<div class="game"><h3>${title}<small>${lp ? '每組' : ''}${sub}</small></h3>` +
+      `<div class="game-cost">${lp ? '計價 ' + STAR_NAME[state.star[key] || 2] + '：' : ''}${cost.detail} = ${money(cost.total)}</div>` +
       sets.map((set, i) => {
         lines.push(`${i + 1}. ${set.picks.map(p => pad(p.n)).join(' ')}${set.second ? ' ＋ ' + pad(set.second.n) : ''}`);
         const pairs = lp ? `<details class="lp-pairs"><summary>展開二星 ${nCr(lp, 2)} 組</summary><div>${
@@ -339,12 +417,15 @@ function run() {
         return `<div class="group"><div class="balls">${balls}</div>${pairs}<div class="why">${why}</div></div>`;
       }).join('') + '</div>';
   }).join('');
-  lines.push('', '※ 依命理推算，僅供娛樂參考');
+  const totalCost = costLines().reduce((s, l) => s + l.total, 0);
+  $('games').innerHTML += `<div class="cost-row cost-total"><div>合計金額</div><div>${money(totalCost)}</div></div>`;
+  lines.push('', `合計金額：${money(totalCost)}`, '', '※ 依命理推算，僅供娛樂參考');
   state.text = lines.join('\n');
 
   $('result-title').textContent = `${P.name ? P.name + '的' : ''}建議號碼`;
   $('profile').innerHTML = profileHTML(P);
   $('form-card').classList.add('hidden');
+  $('cost-card').classList.add('hidden');
   $('result').classList.remove('hidden');
   ['edit', 'reroll', 'share'].forEach(id => $(id).classList.remove('hidden'));
   $('go').classList.add('hidden');
@@ -360,6 +441,7 @@ $('go').onclick = run;
 $('reroll').onclick = () => { state.reroll++; run(); toast('已換一批號碼'); };
 $('edit').onclick = () => {
   $('form-card').classList.remove('hidden');
+  $('cost-card').classList.remove('hidden');
   $('result').classList.add('hidden');
   ['edit', 'reroll', 'share'].forEach(id => $(id).classList.add('hidden'));
   $('go').classList.remove('hidden');

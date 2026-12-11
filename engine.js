@@ -340,3 +340,20 @@ function lianpengSummary(n, gameKey) {
   if (full) parts.push(`全包 ${nCr(n, full)} 注`);
   return parts.join("・");
 }
+
+// ---------- 金額 ----------
+const DEFAULT_UNIT_PRICE = { power: 100, lotto: 50, d539: 50 };   // 官方每注售價
+const STAR_NAME = { 2: '二星', 3: '三星', 4: '四星', full: '全包' };
+function starOptions(key) { return [2, 3, 4].concat((LIANPENG[key] || {}).full ? ['full'] : []); }
+// lp：連碰數（0 = 一般玩法）；star：2/3/4/'full'
+function costLine(key, groups, lp, star, unit) {
+  const name = GAMES[key].name;
+  if (!lp) return { label: name, detail: `${groups} 組 × ${unit} 元`, total: groups * unit };
+  const per = star === 'full' ? nCr(lp, LIANPENG[key].full) : nCr(lp, star);
+  return {
+    label: `${name} ${lp}連碰（${STAR_NAME[star]}）`,
+    detail: `${groups} 組 × ${per} ${star === 'full' ? '注' : '組'} × ${unit} 元`,
+    total: groups * per * unit,
+  };
+}
+const money = n => n.toLocaleString('zh-TW') + ' 元';
