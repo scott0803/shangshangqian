@@ -317,7 +317,11 @@ function suggest(gameKey, P, groups, seedBase, pickOverride) {
 }
 
 // ---------- 連碰 ----------
-const LIANPENG_OPTIONS = [6, 7, 8, 9, 10];
+// 各彩券可選的連碰數；full = 該彩券一注要幾個號碼（用來算全包注數）
+const LIANPENG = {
+  d539:  { options: [6, 7, 8, 9, 10] },
+  lotto: { options: [7, 8, 9, 10, 11], full: 6 },
+};
 function nCr(n, k) {
   if (k < 0 || k > n) return 0;
   let r = 1;
@@ -329,7 +333,10 @@ function pairsOf(nums) {                     // 二星全部組合
   for (let i = 0; i < nums.length; i++) for (let j = i + 1; j < nums.length; j++) out.push([nums[i], nums[j]]);
   return out;
 }
-// 回傳「二星 15 組・三星 20 組・四星 15 組」這類說明
-function lianpengSummary(n) {
-  return [2, 3, 4].map(k => `${['', '', '二', '三', '四'][k]}星 ${nCr(n, k)} 組`).join('・');
+// 回傳「二星 15 組・三星 20 組・四星 15 組」這類說明；大樂透另加全包注數
+function lianpengSummary(n, gameKey) {
+  const parts = [2, 3, 4].map(k => `${["", "", "二", "三", "四"][k]}星 ${nCr(n, k)} 組`);
+  const full = (LIANPENG[gameKey] || {}).full;
+  if (full) parts.push(`全包 ${nCr(n, full)} 注`);
+  return parts.join("・");
 }

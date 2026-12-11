@@ -134,13 +134,7 @@
         <button class="chip on" data-v="d539">今彩539</button>
       </div>
     </div>
-    <div class="field" id="d539-field">
-      <span>今彩539 玩法</span>
-      <div class="seg" id="d539-seg">
-        <button data-v="0" class="on">選5</button><button data-v="6">6碰</button><button data-v="7">7碰</button><button data-v="8">8碰</button><button data-v="9">9碰</button><button data-v="10">10碰</button>
-      </div>
-      <div class="note" id="d539-note"></div>
-    </div>
+    <div id="lp-fields"></div>
     <div class="field" style="margin-bottom:0">
       <span>每種幾組</span>
       <div class="seg" id="group-seg">
@@ -173,7 +167,7 @@
 <script src="engine.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const state = { calendar: 'solar', groups: 3, reroll: 0, text: '', lianpeng: 0 };
+const state = { calendar: 'solar', groups: 3, reroll: 0, text: '', lianpeng: {} };
 
 // ---------- 下拉選單 ----------
 function fillSelect(sel, items, value) {
@@ -225,15 +219,35 @@ function segment(id, key, after) {
 }
 segment('cal-seg', 'calendar', refreshMonths);
 segment('group-seg', 'groups');
-function refresh539() {
-  const on = !!document.querySelector('#game-chips .chip.on[data-v="d539"]');
-  $('d539-field').classList.toggle('hidden', !on);
-  $('d539-note').textContent = state.lianpeng
-    ? `${state.lianpeng} 個號碼全部互碰：${lianpengSummary(state.lianpeng)}`
-    : '一般玩法：每組 5 個號碼';
+// 每種有連碰的彩券各一列「玩法」選擇（今彩539：6～10 碰；大樂透：7～11 碰）
+function buildLianpengFields() {
+  $('lp-fields').innerHTML = Object.keys(LIANPENG).map(key => {
+    const g = GAMES[key];
+    const btns = [`<button data-v="0" class="on">選${g.pick}</button>`]
+      .concat(LIANPENG[key].options.map(n => `<button data-v="${n}">${n}碰</button>`)).join('');
+    return `<div class="field" id="lp-${key}"><span>${g.name} 玩法</span><div class="seg">${btns}</div><div class="note"></div></div>`;
+  }).join('');
+  Object.keys(LIANPENG).forEach(key => {
+    state.lianpeng[key] = 0;
+    const box = $('lp-' + key);
+    box.querySelectorAll('button').forEach(b => b.onclick = () => {
+      box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      state.lianpeng[key] = +b.dataset.v;
+      refreshLianpeng();
+    });
+  });
 }
-segment('d539-seg', 'lianpeng', refresh539);
-$('game-chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { c.classList.toggle('on'); refresh539(); });
+function refreshLianpeng() {
+  Object.keys(LIANPENG).forEach(key => {
+    const box = $('lp-' + key), n = state.lianpeng[key];
+    box.classList.toggle('hidden', !document.querySelector(`#game-chips .chip.on[data-v="${key}"]`));
+    box.querySelector('.note').textContent = n
+      ? `${n} 個號碼全部互碰：${lianpengSummary(n, key)}`
+      : `一般玩法：每組 ${GAMES[key].pick} 個號碼`;
+  });
+}
+buildLianpengFields();
+$('game-chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { c.classList.toggle('on'); refreshLianpeng(); });
 
 // ---------- 計算 ----------
 function readInput() {
@@ -308,11 +322,11 @@ function run() {
 
   $('games').innerHTML = games.map(key => {
     const g = GAMES[key];
-    const lp = key === 'd539' ? state.lianpeng : 0;
+    const lp = state.lianpeng[key] || 0;
     const sets = suggest(key, P, state.groups, seedBase, lp || undefined);
     const title = lp ? `${g.name}・${lp}連碰` : g.name;
-    const sub = lp ? lianpengSummary(lp) : `1–${g.max} 選 ${g.pick}${g.second ? '＋第二區' : ''}`;
-    lines.push('', `▍${title}${lp ? '（每組' + lianpengSummary(lp) + '）' : ''}`);
+    const sub = lp ? lianpengSummary(lp, key) : `1–${g.max} 選 ${g.pick}${g.second ? '＋第二區' : ''}`;
+    lines.push('', `▍${title}${lp ? '（每組' + lianpengSummary(lp, key) + '）' : ''}`);
     return `<div class="game"><h3>${title}<small>${lp ? '每組' : ''}${sub}</small></h3>` +
       sets.map((set, i) => {
         lines.push(`${i + 1}. ${set.picks.map(p => pad(p.n)).join(' ')}${set.second ? ' ＋ ' + pad(set.second.n) : ''}`);
@@ -365,7 +379,7 @@ $('why-toggle').onclick = () => {
 };
 
 refreshMonths();
-refresh539();
+refreshLianpeng();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
