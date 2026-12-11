@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b4232a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="上上籤">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>上上籤・命理選號</title>
+<style>
+  :root { --red:#b4232a; --red2:#8e1a20; --gold:#c9962b; --line:#eadfcd; --muted:#7a6f63; --bg:#f7f1e6; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; }
+  body { font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; color:#2b2420; background:var(--bg);
+         padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  header { background:linear-gradient(135deg,var(--red),var(--red2)); color:#fff; text-align:center;
+           padding: calc(14px + env(safe-area-inset-top)) 16px 16px; }
+  header h1 { margin:0; font-size:24px; letter-spacing:4px; }
+  header p { margin:4px 0 0; font-size:12px; opacity:.85; }
+  main { padding: 12px; max-width: 560px; margin: 0 auto; }
+  .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { margin:0 0 12px; font-size:17px; color:var(--red); }
+  .field { margin-bottom:14px; }
+  .field > span { display:block; font-size:14px; color:var(--muted); margin-bottom:6px; }
+  .seg { display:flex; background:#f1e9dc; border-radius:10px; padding:3px; }
+  .seg button { flex:1; border:none; background:none; padding:9px 0; font-size:16px; border-radius:8px; color:#2b2420; }
+  .seg button.on { background:#fff; color:var(--red); font-weight:bold; box-shadow:0 1px 2px rgba(0,0,0,.1); }
+  .row { display:flex; gap:8px; }
+  select, input[type=text] { width:100%; font-size:17px; padding:10px; border:1px solid #d8ccb8; border-radius:10px;
+           background:#fff; color:#2b2420; -webkit-appearance:none; appearance:none; }
+  .row select { flex:1; text-align:center; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { border:1px solid #d8ccb8; background:#fff; border-radius:20px; padding:8px 14px; font-size:16px; }
+  .chip.on { background:var(--red); border-color:var(--red); color:#fff; }
+  .check { display:flex; align-items:center; gap:8px; font-size:16px; margin-top:8px; }
+  .check input { width:20px; height:20px; }
+  .error { color:#c00; font-size:15px; margin-top:6px; }
+
+  .bar { position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.96); backdrop-filter:blur(8px);
+         border-top:1px solid var(--line); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); display:flex; gap:8px; z-index:10; }
+  .bar button { flex:1; font-size:17px; padding:13px 0; border-radius:12px; border:1px solid #d8ccb8; background:#fff; color:#2b2420; }
+  .bar button.primary { flex:2; background:var(--red); border-color:var(--red); color:#fff; font-weight:bold; }
+
+  .game { margin-bottom:18px; }
+  .game:last-child { margin-bottom:4px; }
+  .game h3 { margin:0 0 8px; font-size:18px; display:flex; justify-content:space-between; align-items:baseline; }
+  .game h3 small { font-size:12px; color:var(--muted); font-weight:normal; }
+  .group { padding:10px 0; border-top:1px dashed var(--line); }
+  .balls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .ball { width:40px; height:40px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+          font-weight:bold; font-size:17px; color:#fff; background:radial-gradient(circle at 35% 30%,#e8555c,var(--red)); }
+  .ball.second { background:radial-gradient(circle at 35% 30%,#ffd36b,#c98a00); color:#3a2a00; }
+  .plus { color:var(--muted); font-size:13px; }
+  .why { font-size:13px; color:var(--muted); line-height:1.6; margin-top:6px; display:none; }
+  .why b { color:#2b2420; }
+  .show-why .why { display:block; }
+  .toggle { font-size:14px; color:var(--red); background:none; border:none; padding:0; }
+
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:15px; line-height:1.5; }
+  .kv dt { color:var(--muted); }
+  .kv dd { margin:0; }
+  .pillars { display:flex; gap:6px; }
+  .pillar { text-align:center; border:1px solid var(--line); border-radius:8px; padding:2px 8px; font-size:18px; }
+  .pillar small { display:block; font-size:11px; color:var(--muted); }
+  details { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
+  details:first-of-type { border-top:none; margin-top:0; padding-top:0; }
+  summary { font-weight:bold; font-size:16px; color:var(--gold); padding:4px 0 8px; }
+  .note { font-size:12px; color:var(--muted); margin-top:8px; }
+  .disclaimer { font-size:12px; color:var(--muted); text-align:center; padding:8px 12px 0; line-height:1.6; }
+  .toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+           background:rgba(0,0,0,.8); color:#fff; padding:10px 18px; border-radius:20px; font-size:15px; opacity:0; transition:opacity .3s; pointer-events:none; }
+  .toast.show { opacity:1; }
+  .hidden { display:none !important; }
+  @media (max-width: 400px) {
+    main { padding: 10px; }
+    .card { padding: 14px 12px; }
+    .balls { gap: 4px; }
+    .ball { width: 35px; height: 35px; font-size: 15px; }
+    .plus { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>上上籤</h1>
+  <p>紫微斗數・八字・星座星盤・梅花易數</p>
+</header>
+
+<main>
+  <!-- 輸入 -->
+  <div class="card" id="form-card">
+    <h2>輸入出生資料</h2>
+    <div class="field">
+      <span>稱呼（可不填）</span>
+      <input type="text" id="name" placeholder="例：王先生" autocomplete="off">
+    </div>
+    <div class="field">
+      <span>曆法</span>
+      <div class="seg" id="cal-seg">
+        <button data-v="solar" class="on">國曆</button>
+        <button data-v="lunar">農曆</button>
+      </div>
+    </div>
+    <div class="field">
+      <span>出生日期</span>
+      <div class="row">
+        <select id="by"></select>
+        <select id="bm"></select>
+        <select id="bd"></select>
+      </div>
+      <label class="check hidden" id="leap-wrap"><input type="checkbox" id="leap"> 閏月</label>
+    </div>
+    <div class="field">
+      <span>出生時辰</span>
+      <select id="hour"></select>
+    </div>
+    <div class="field">
+      <span>彩券種類</span>
+      <div class="chips" id="game-chips">
+        <button class="chip on" data-v="power">威力彩</button>
+        <button class="chip on" data-v="lotto">大樂透</button>
+        <button class="chip on" data-v="d539">今彩539</button>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <span>每種幾組</span>
+      <div class="seg" id="group-seg">
+        <button data-v="1">1</button><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="5">5</button>
+      </div>
+    </div>
+    <div class="error" id="err"></div>
+  </div>
+
+  <!-- 結果 -->
+  <div id="result" class="hidden">
+    <div class="card">
+      <h2 id="result-title">建議號碼</h2>
+      <div id="games"></div>
+      <button class="toggle" id="why-toggle">顯示選號依據 ▾</button>
+    </div>
+    <div class="card" id="profile"></div>
+    <div class="disclaimer">本建議號碼依命理推算，僅供娛樂參考，不代表中獎機率較高。<br>未滿 18 歲不得購買彩券，請量力而為。</div>
+  </div>
+</main>
+
+<div class="bar">
+  <button id="edit" class="hidden">修改資料</button>
+  <button id="reroll" class="hidden">換一批</button>
+  <button id="share" class="hidden">分享</button>
+  <button id="go" class="primary">產生號碼</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="engine.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const state = { calendar: 'solar', groups: 3, reroll: 0, text: '' };
+
+// ---------- 下拉選單 ----------
+function fillSelect(sel, items, value) {
+  sel.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  if (value != null && items.some(([v]) => String(v) === String(value))) sel.value = value;
+}
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
+fillSelect($('by'), range(1901, 2049).reverse().map(y => [y, `${y}（民國${y - 1911 > 0 ? y - 1911 : '前' + (1912 - y)}）`]), 1985);
+fillSelect($('hour'), [[-1, '不知道'], ...HOURS.map((h, i) => [i, h + ' 時'])], -1);
+
+function refreshMonths() {
+  const y = +$('by').value, keep = $('bm').value || 1;
+  fillSelect($('bm'), range(1, 12).map(m => [m, m + ' 月']), keep);
+  const lp = state.calendar === 'lunar' ? leapMonth(y) : 0;
+  $('leap-wrap').classList.toggle('hidden', !lp);
+  if (lp) $('leap-wrap').lastChild.textContent = ` 閏${lp}月`;
+  if (!lp) $('leap').checked = false;
+  refreshDays();
+}
+function refreshDays() {
+  const y = +$('by').value, m = +$('bm').value, keep = $('bd').value || 1;
+  let n;
+  if (state.calendar === 'lunar') {
+    const isLeap = $('leap').checked && leapMonth(y) === m;
+    n = isLeap ? leapDays(y) : monthDays(y, m);
+    const LDAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五',
+                  '十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+    fillSelect($('bd'), range(1, n).map(d => [d, LDAY[d - 1]]), Math.min(keep, n));
+  } else {
+    n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    fillSelect($('bd'), range(1, n).map(d => [d, d + ' 日']), Math.min(keep, n));
+  }
+}
+$('by').onchange = refreshMonths;
+$('bm').onchange = refreshDays;
+$('leap').onchange = () => {
+  if ($('leap').checked) $('bm').value = leapMonth(+$('by').value);
+  refreshDays();
+};
+
+// ---------- 切換按鈕 ----------
+function segment(id, key, after) {
+  $(id).querySelectorAll('button').forEach(b => b.onclick = () => {
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    state[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v;
+    after && after();
+  });
+}
+segment('cal-seg', 'calendar', refreshMonths);
+segment('group-seg', 'groups');
+$('game-chips').querySelectorAll('.chip').forEach(c => c.onclick = () => c.classList.toggle('on'));
+
+// ---------- 計算 ----------
+function readInput() {
+  const y = +$('by').value, m = +$('bm').value, d = +$('bd').value, hourB = +$('hour').value;
+  let solar, lunar;
+  if (state.calendar === 'lunar') {
+    const isLeap = $('leap').checked && leapMonth(y) === m;
+    lunar = { y, m, d, isLeap };
+    solar = lunarToSolar(y, m, d, isLeap);
+  } else {
+    solar = { y, m, d };
+    lunar = solarToLunar(y, m, d);
+  }
+  return { solar, lunar, hourB, name: $('name').value.trim() };
+}
+
+function buildProfile(inp) {
+  const { solar: s, lunar: l, hourB } = inp;
+  const bz = baZi(s.y, s.m, s.d, hourB);
+  const zw = hourB >= 0 ? ziWei(l.m, l.d, l.isLeap, hourB, bz.year.s) : null;
+  const ast = astro(s.y, s.m, s.d, hourB >= 0 ? (hourB * 2) % 24 : 12);
+  const birth = { y: s.y, sd: s.d, sm: s.m, ld: l.d, lm: l.m, life: lifeNumber(s.y, s.m, s.d) };
+  const now = new Date();
+  return { ...inp, bz, zw, astro: ast, birth, mh: meiHua(birth, now), now };
+}
+
+function profileHTML(P) {
+  const { solar: s, lunar: l, bz, zw, astro: a, mh } = P;
+  const pillars = [['年', bz.year], ['月', bz.month], ['日', bz.day], ['時', bz.hour]]
+    .map(([t, p]) => `<div class="pillar">${gzText(p)}<small>${t}</small></div>`).join('');
+  const notes = [];
+  if (bz.nearJie) notes.push('生日接近節氣交界，月柱可能有一天的誤差。');
+  if (a.cusp) notes.push('生日在星座交界，太陽星座請以出生時間確認。');
+  const palace = p => `${ZHI[p.b]}宮・${p.stars.join('、')}${p.borrowed ? '（借對宮）' : ''}`;
+  return `
+    <h2>命盤摘要</h2>
+    <details open><summary>基本資料</summary><dl class="kv">
+      <dt>國曆</dt><dd>${s.y}/${s.m}/${s.d}（民國 ${s.y - 1911} 年）</dd>
+      <dt>農曆</dt><dd>${GAN[mod(l.y - 4, 10)]}${ZHI[mod(l.y - 4, 12)]}年 ${l.isLeap ? '閏' : ''}${l.m} 月 ${l.d} 日</dd>
+      <dt>生肖</dt><dd>${SHENGXIAO[mod(l.y - 4, 12)]}</dd>
+      <dt>時辰</dt><dd>${P.hourB >= 0 ? HOURS[P.hourB] : '不詳'}</dd>
+      <dt>生命靈數</dt><dd>${P.birth.life}</dd></dl></details>
+    <details open><summary>八字</summary>
+      <div class="pillars">${pillars}</div>
+      <dl class="kv" style="margin-top:8px">
+      <dt>日主</dt><dd>${GAN[bz.day.s]}${WX[bz.me]}・${bz.strong ? '身強' : '身弱'}</dd>
+      <dt>用神</dt><dd><b>${WX[bz.yong]}</b>　喜神 <b>${WX[bz.xi]}</b></dd>
+      <dt>五行</dt><dd>${bz.counts.map((c, i) => WX[i] + c).join('　')}</dd></dl></details>
+    <details><summary>紫微斗數</summary>${zw ? `<dl class="kv">
+      <dt>五行局</dt><dd>${zw.juName}</dd>
+      <dt>命宮</dt><dd>${GAN[zw.ming.stem]}${palace(zw.ming)}</dd>
+      <dt>財帛宮</dt><dd>${palace(zw.cai)}</dd>
+      <dt>官祿宮</dt><dd>${palace(zw.guan)}</dd></dl>` : '<div class="note">未提供時辰，無法排命宮。</div>'}</details>
+    <details><summary>星座・星盤</summary><dl class="kv">
+      <dt>太陽</dt><dd>${a.sun.name}（${a.sun.elem}象・${a.sun.ruler}）</dd>
+      <dt>月亮</dt><dd>${a.moon.name}（${a.moon.elem}象・${a.moon.ruler}）</dd></dl></details>
+    <details><summary>今日占卜・梅花易數</summary><dl class="kv">
+      <dt>本卦</dt><dd><b>${mh.name}</b>（上${TRIGRAMS[mh.u]}下${TRIGRAMS[mh.l]}）</dd>
+      <dt>動爻</dt><dd>第 ${mh.yao} 爻</dd>
+      <dt>起卦</dt><dd>${P.now.toLocaleString('zh-TW', { hour12: false })}</dd></dl></details>
+    ${notes.length ? `<div class="note">※ ${notes.join(' ')}</div>` : ''}`;
+}
+
+function run() {
+  $('err').textContent = '';
+  const games = [...document.querySelectorAll('#game-chips .chip.on')].map(c => c.dataset.v);
+  if (!games.length) { $('err').textContent = '請至少選一種彩券'; return; }
+  const P = buildProfile(readInput());
+  const today = `${P.now.getFullYear()}/${P.now.getMonth() + 1}/${P.now.getDate()}`;
+  const seedBase = `${P.solar.y}-${P.solar.m}-${P.solar.d}|${P.hourB}|${today.replace(/\//g, '-')}|${state.reroll}`;
+  const lines = [`【上上籤】${P.name ? P.name + ' ' : ''}${today} 幸運號碼`];
+
+  $('games').innerHTML = games.map(key => {
+    const g = GAMES[key], sets = suggest(key, P, state.groups, seedBase);
+    lines.push('', `▍${g.name}`);
+    return `<div class="game"><h3>${g.name}<small>1–${g.max} 選 ${g.pick}${g.second ? '＋第二區' : ''}</small></h3>` +
+      sets.map((set, i) => {
+        lines.push(`${i + 1}. ${set.picks.map(p => pad(p.n)).join(' ')}${set.second ? ' ＋ ' + pad(set.second.n) : ''}`);
+        const balls = set.picks.map(p => `<span class="ball">${pad(p.n)}</span>`).join('') +
+          (set.second ? `<span class="plus">第二區</span><span class="ball second">${pad(set.second.n)}</span>` : '');
+        const why = set.picks.map(p => `<b>${pad(p.n)}</b> ${p.why.slice(0, 2).join('、') || '綜合運勢'}`).join('；') +
+          (set.second ? `；<b>第二區 ${pad(set.second.n)}</b> ${set.second.why.slice(0, 2).join('、') || '綜合運勢'}` : '');
+        return `<div class="group"><div class="balls">${balls}</div><div class="why">${why}</div></div>`;
+      }).join('') + '</div>';
+  }).join('');
+  lines.push('', '※ 依命理推算，僅供娛樂參考');
+  state.text = lines.join('\n');
+
+  $('result-title').textContent = `${P.name ? P.name + '的' : ''}建議號碼`;
+  $('profile').innerHTML = profileHTML(P);
+  $('form-card').classList.add('hidden');
+  $('result').classList.remove('hidden');
+  ['edit', 'reroll', 'share'].forEach(id => $(id).classList.remove('hidden'));
+  $('go').classList.add('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+$('go').onclick = run;
+$('reroll').onclick = () => { state.reroll++; run(); toast('已換一批號碼'); };
+$('edit').onclick = () => {
+  $('form-card').classList.remove('hidden');
+  $('result').classList.add('hidden');
+  ['edit', 'reroll', 'share'].forEach(id => $(id).classList.add('hidden'));
+  $('go').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+$('share').onclick = async () => {
+  if (navigator.share) {
+    try { await navigator.share({ text: state.text }); } catch (e) { /* 使用者取消 */ }
+  } else {
+    try { await navigator.clipboard.writeText(state.text); toast('號碼已複製'); }
+    catch { prompt('請複製以下內容：', state.text); }
+  }
+};
+$('why-toggle').onclick = () => {
+  const on = $('games').classList.toggle('show-why');
+  $('why-toggle').textContent = on ? '隱藏選號依據 ▴' : '顯示選號依據 ▾';
+};
+
+refreshMonths();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
